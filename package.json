@@ -1,0 +1,32 @@
+{
+  "name": "hearthkeeper",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent-based simulation of early human fire-keeping as a threshold public good.",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "manifest": "tsx src/cli/manifest.ts",
+    "chapters": "tsx src/chapters/build.ts",
+    "build:sandbox": "BUILD_TARGET=sandbox vite build",
+    "build:chapters": "BUILD_TARGET=chapters vite build",
+    "build:embed": "BUILD_TARGET=embed vite build",
+    "build:lib": "BUILD_TARGET=sim-embed vite build && BUILD_TARGET=hearthkeeper-embed vite build",
+    "build": "npm run chapters && npm run build:sandbox && npm run build:chapters && npm run build:embed && npm run build:lib && node -e \"import('node:fs').then(fs=>fs.copyFileSync('report/index.html','dist/report.html'))\"",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "sim": "tsx src/cli/sim.ts",
+    "experiments": "tsx src/cli/experiments.ts",
+    "verify": "npm run manifest && npm run chapters && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

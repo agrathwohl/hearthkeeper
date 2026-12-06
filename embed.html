@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-theme="daylight">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hearthkeeper — Embedded Simulation</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231C1815'/%3E%3Cpath d='M16 4c2.8 4.4 7 7.6 7 13.2a7 7 0 1 1-14 0c0-3.2 1.6-6.2 3.5-8.4.2 2.1 1.3 3.4 2.4 3.8C14.1 9.6 15 6.8 16 4z' fill='%23E67228'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root,
+      html[data-theme='daylight'] {
+        --hk-bg: #f4ede0;
+        --hk-surface: #ebe2d1;
+        --hk-surface-2: #e3d7c3;
+        --hk-surface-elevated: #faf6ee;
+        --hk-ink: #1c1815;
+        --hk-ink-muted: #5a4f44;
+        --hk-ink-faint: #7d7061;
+        --hk-rule: rgba(28, 24, 21, 0.22);
+        --hk-rule-strong: rgba(28, 24, 21, 0.45);
+        --hk-rule-subtle: rgba(28, 24, 21, 0.11);
+        --hk-ochre: #a93b22;
+        --hk-ochre-soft: rgba(169, 59, 34, 0.11);
+        --hk-ember: #c84e1d;
+        --hk-sage: #3a5940;
+        --hk-rain: #3d637d;
+        --hk-ash: #6e6a65;
+        --hk-font-display: Georgia, 'Times New Roman', serif;
+        --hk-font-body: Georgia, 'Times New Roman', serif;
+        --hk-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      html[data-theme='firelight'] {
+        --hk-bg: #120f0d;
+        --hk-surface: #1b1613;
+        --hk-surface-2: #241d18;
+        --hk-surface-elevated: #27201b;
+        --hk-ink: #ede2cf;
+        --hk-ink-muted: #b6a793;
+        --hk-ink-faint: #877968;
+        --hk-rule: rgba(237, 226, 207, 0.2);
+        --hk-rule-strong: rgba(237, 226, 207, 0.38);
+        --hk-rule-subtle: rgba(237, 226, 207, 0.1);
+        --hk-ochre: #e67228;
+        --hk-ochre-soft: rgba(230, 114, 40, 0.16);
+        --hk-ember: #f2b34e;
+        --hk-sage: #67b47c;
+        --hk-rain: #6ea5cc;
+        --hk-ash: #87827b;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--hk-bg);
+        color: var(--hk-ink);
+        font-family: var(--hk-font-body);
+        line-height: 1.5;
+      }
+      .embed-frame-shell {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="embed-root" class="embed-frame-shell"></main>
+
+    <script type="module">
+      import { registerHearthkeeper } from '/src/adapters/hearthkeeper';
+      import { decodeSimSpecHash } from '/src/embed/store';
+
+      function bootEmbed() {
+        registerHearthkeeper();
+
+        const params = new URLSearchParams(window.location.search);
+        const theme = params.get('theme');
+        if (theme === 'firelight' || theme === 'dark') {
+          document.documentElement.dataset.theme = 'firelight';
+        }
+
+        const spec = decodeSimSpecHash(window.location.hash);
+        const root = document.getElementById('embed-root');
+        if (!root) return;
+
+        const compare = params.get('compare');
+        const view = params.get('view') === 'territory' ? 'territory' : 'camp';
+        const height = params.get('height') || '360';
+        const seed = String(spec?.seed ?? Number(params.get('seed') || 1));
+
+        if (compare && compare.includes(',')) {
+          const [leftSc, rightSc] = compare.split(',').map((s) => s.trim());
+          const mLeft = document.createElement('sim-model');
+          mLeft.setAttribute('id', 'embed-left');
+          mLeft.setAttribute('model', 'hearthkeeper');
+          mLeft.setAttribute('scenario', leftSc || 'criticism-dark');
+          mLeft.setAttribute('seed', seed);
+
+          const mRight = document.createElement('sim-model');
+          mRight.setAttribute('id', 'embed-right');
+          mRight.setAttribute('model', 'hearthkeeper');
+          mRight.setAttribute('scenario', rightSc || 'criticism-firelit');
+          mRight.setAttribute('seed', seed);
+
+          const cmp = document.createElement('sim-compare');
+          cmp.setAttribute('left', 'embed-left');
+          cmp.setAttribute('right', 'embed-right');
+          cmp.setAttribute('view', view);
+          cmp.setAttribute('height', height);
+          cmp.setAttribute('plate', 'EMBED A/B');
+
+          root.append(mLeft, mRight, cmp);
+          return;
+        }
+
+        const card = document.createElement('sim-card');
+        card.setAttribute('model', spec?.model || params.get('model') || 'hearthkeeper');
+        card.setAttribute('scenario', spec?.scenario || params.get('scenario') || 'criticism-firelit');
+        card.setAttribute('view', view);
+        card.setAttribute('seed', seed);
+        card.setAttribute('height', height);
+
+        const allow = spec?.constraints?.allow?.join(',') ?? params.get('allow');
+        if (allow !== null && allow !== undefined && allow !== '') {
+          card.setAttribute('allow', allow);
+        }
+        const bounds = spec?.constraints?.bounds
+          ? JSON.stringify(spec.constraints.bounds)
+          : params.get('bounds');
+        if (bounds) card.setAttribute('bounds', bounds);
+
+        if (spec?.config && Object.keys(spec.config).length > 0) {
+          card.setAttribute('config', JSON.stringify(spec.config));
+        }
+        if (spec?.shocks && spec.shocks.length > 0) {
+          card.setAttribute('shocks', JSON.stringify(spec.shocks));
+        }
+        const autorun = params.get('autorun') || (spec?.days ? `day:${spec.days}` : '');
+        if (autorun) card.setAttribute('autorun', autorun);
+        if (spec?.constraints?.maxDays) {
+          card.setAttribute('max-days', String(spec.constraints.maxDays));
+        }
+
+        root.appendChild(card);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootEmbed, { once: true });
+      } else {
+        bootEmbed();
+      }
+    </script>
+  </body>
+</html>

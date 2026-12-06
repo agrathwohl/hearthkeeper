@@ -1,0 +1,13 @@
+rank,param,label,unit,base_value,base_uptime,low_value,low_uptime,low_ci_lo,low_ci_hi,low_delta,high_value,high_uptime,high_ci_lo,high_ci_hi,high_delta,uptime_span
+1,criticThreshold,Criticism fair-share threshold,fair share,0.7,0.8885,0.35,0.2768,0.1717,0.3819,-0.6117,1.05,0.9353,0.8602,1,0.0468,0.6585
+2,loadKg,Wood load per haul trip,kg,15,0.8885,7.5,0.9485,0.8842,1,0.06,22.5,0.437,0.2864,0.5876,-0.4515,0.5115
+3,bankKg,Overnight banking fuel,kg,10,0.8885,5,0.5488,0.41,0.6877,-0.3397,15,0.8342,0.7102,0.9582,-0.0543,0.3397
+4,temperature,Decision noise temperature,score,0.5,0.8885,0.25,0.6613,0.5171,0.8055,-0.2272,0.75,0.9247,0.8441,1,0.0362,0.2634
+5,wellbeingLeisureWeight,Wellbeing leisure weight,weight,1,0.8885,0.5,0.9262,0.8444,1,0.0377,1.5,0.7801,0.6503,0.9099,-0.1084,0.1461
+6,coolingPerHour,Firelit cooling rate,per h,0.14,0.8885,0.07,0.7596,0.6187,0.9004,-0.1289,0.21,0.8337,0.7232,0.9441,-0.0548,0.1289
+7,grievanceWeight,Grievance hauling penalty,score,6.5,0.8885,3.25,0.9486,0.9104,0.9867,0.06,9.75,0.8244,0.7015,0.9473,-0.0641,0.1242
+8,grievanceFromCriticism,Grievance per criticism,per event,0.45,0.8885,0.225,0.8761,0.781,0.9711,-0.0124,0.675,0.7878,0.6572,0.9184,-0.1007,0.1007
+9,beta,Fermi learning sharpness (β),1/wellbeing,10,0.8885,5,0.8029,0.6794,0.9264,-0.0856,15,0.8681,0.758,0.9782,-0.0204,0.0856
+10,learnProb,Learning imitation rate,prob,0.45,0.8885,0.225,0.826,0.713,0.9389,-0.0625,0.675,0.8039,0.6766,0.9311,-0.0846,0.0846
+11,wellbeingWarmthWeight,Wellbeing warmth weight,weight,1.2,0.8885,0.6,0.8175,0.7015,0.9335,-0.071,1.8,0.843,0.7302,0.9557,-0.0455,0.071
+12,emberFetchHours,Ember-fetch trek duration,h,18,0.8885,9,0.8825,0.7748,0.9902,-0.006,27,0.887,0.7889,0.985,-0.0016,0.006

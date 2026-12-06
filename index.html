@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hearthkeeper v2 — Campfire Public-Goods Simulation</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171412'/%3E%3Cpath d='M16 4c2.8 4.4 7 7.6 7 13.2a7 7 0 1 1-14 0c0-3.2 1.6-6.2 3.5-8.4.2 2.1 1.3 3.4 2.4 3.8C14.1 9.6 15 6.8 16 4z' fill='%23e8853a'/%3E%3Cpath d='M16 12.5c1.7 2.4 3.5 4.2 3.5 7a3.5 3.5 0 1 1-7 0c0-1.9 1.1-3.8 3.5-7z' fill='%23fad183'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+            <circle cx="14" cy="14" r="13" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2" />
+            <path
+              d="M14 5c2.4 3.8 5.8 6.4 5.8 10.9a5.8 5.8 0 1 1-11.6 0c0-2.6 1.3-5.1 2.9-6.9.2 1.7 1.1 2.8 2 3.1-.7-2.4 0-4.7.9-7.1z"
+              fill="var(--accent)"
+            />
+            <path
+              d="M14 11.8c1.4 2 2.8 3.5 2.8 5.7a2.8 2.8 0 1 1-5.6 0c0-1.6.9-3.1 2.8-5.7z"
+              fill="var(--flame-core)"
+            />
+          </svg>
+          <div class="brand-text">
+            <h1>Hearthkeeper <span class="version-pill">v2</span></h1>
+            <span class="brand-sub">Campfire public-goods testbed</span>
+          </div>
+        </div>
+
+        <nav class="topbar-nav" aria-label="Hearthkeeper pages">
+          <a href="chapters.html" class="nav-pill">Monograph</a>
+          <span class="nav-pill active" aria-current="page">Sandbox</span>
+          <a href="report.html" class="nav-pill">30-Seed Report</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" id="btn-hash" class="hash-pill" title="Click to copy deterministic state hash">
+            <span class="hash-label">Hash</span>
+            <code id="hash-value">0000000000000000</code>
+          </button>
+
+          <button type="button" id="btn-share-link" class="btn btn-subtle" title="Copy permalink with current config, seed, shocks &amp; day">
+            Share Link
+          </button>
+
+          <button type="button" id="btn-compare-mode" class="btn btn-subtle" title="Open synchronized Side-by-Side A/B Compare">
+            A/B Compare
+          </button>
+
+          <button type="button" id="btn-assumptions" class="btn btn-subtle">
+            Assumptions
+          </button>
+
+          <button type="button" id="btn-theme" class="btn btn-icon" title="Toggle Dark / Light mode" aria-label="Toggle theme">
+            <span id="theme-icon" aria-hidden="true">☀</span>
+            <span id="theme-label">Light</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="m9-banner" class="m9-banner" hidden role="alert">
+        <span class="m9-badge">M9 ACTIVE</span>
+        <span class="m9-text">
+          <strong>Baked-in hypothesis warning:</strong> <code>bondingLiftsEffort</code> directly adds mean tie strength into wood-hauling willingness — this bakes "fire causes cooperation" into the rules rather than letting cooperation emerge.
+        </span>
+      </div>
+
+      <main class="workspace">
+        <!-- LEFT COLUMN: Map, Transport, Quick KPIs, Event Log -->
+        <section class="left-pane">
+          <div class="card map-card">
+            <div class="map-toolbar">
+              <div class="segmented" role="tablist" aria-label="Map view">
+                <button type="button" id="view-territory" class="seg-btn active" role="tab" aria-selected="true">
+                  Territory <span class="seg-sub">2 km</span>
+                </button>
+                <button type="button" id="view-camp" class="seg-btn" role="tab" aria-selected="false">
+                  Camp <span class="seg-sub">18 m</span>
+                </button>
+              </div>
+
+              <div class="status-pills">
+                <span id="pill-clock" class="pill pill-clock">Day 1 · 00:00 · Sleep</span>
+                <span id="pill-fire" class="pill pill-fire" data-mode="BANKED">BANKED · 3.4 kW</span>
+                <span id="pill-weather" class="pill pill-weather">10°C · Clear</span>
+              </div>
+            </div>
+
+            <div class="canvas-stage" id="canvas-stage">
+              <canvas id="map-canvas"></canvas>
+              <div id="map-tooltip" class="map-tooltip" hidden></div>
+              <div id="selected-banner" class="selected-banner" hidden>
+                <span id="selected-banner-text">Agent 0</span>
+                <button type="button" id="btn-open-inspector" class="mini-link">Inspect</button>
+                <button type="button" id="btn-clear-selected" class="mini-close" title="Clear selection">×</button>
+              </div>
+            </div>
+
+            <div class="map-legend" id="map-legend"></div>
+
+            <div class="transport-bar">
+              <div class="transport-group">
+                <button type="button" id="btn-play" class="btn btn-primary" title="Play / Pause (Space)">
+                  ▶ Play
+                </button>
+                <button type="button" id="btn-step-tick" class="btn btn-subtle" title="Advance 1 tick (10 min)">
+                  +10m
+                </button>
+                <button type="button" id="btn-step-day" class="btn btn-subtle" title="Advance 1 full day (144 ticks)">
+                  +1d
+                </button>
+                <button type="button" id="btn-step-30d" class="btn btn-subtle" title="Advance 30 days">
+                  +30d
+                </button>
+                <button type="button" id="btn-reset" class="btn btn-subtle" title="Reset run with current config & seed">
+                  Reset
+                </button>
+              </div>
+
+              <div class="transport-group transport-right">
+                <label class="seed-field" for="input-seed">
+                  <span>Seed</span>
+                  <input type="number" id="input-seed" value="1" min="1" max="999999" step="1" />
+                </label>
+
+                <label class="speed-field" for="input-speed">
+                  <span>Speed</span>
+                  <input type="range" id="input-speed" min="0" max="100" value="35" step="1" />
+                  <span id="speed-readout" class="mono-dim">72 t/s</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-strip">
+            <div class="kpi-chip">
+              <span class="kpi-label">30d Uptime</span>
+              <strong id="kpi-uptime" class="kpi-value">—</strong>
+            </div>
+            <div class="kpi-chip">
+              <span class="kpi-label">Camp Pile</span>
+              <strong id="kpi-pile" class="kpi-value">45.0 kg</strong>
+            </div>
+            <div class="kpi-chip">
+              <span class="kpi-label">Bare Ring</span>
+              <strong id="kpi-bare" class="kpi-value">25 m</strong>
+            </div>
+            <div class="kpi-chip">
+              <span class="kpi-label">Gini / Grievance</span>
+              <strong id="kpi-social" class="kpi-value">0.00 / 0.00</strong>
+            </div>
+          </div>
+
+          <div class="card log-card" id="log-card">
+            <div class="card-header log-header">
+              <div class="log-title-row">
+                <h2>Event Log</h2>
+                <span id="log-count" class="badge-muted">0</span>
+                <span id="queued-badge" class="badge-warn" hidden>0 queued</span>
+              </div>
+              <div class="log-actions">
+                <select id="log-filter" class="mini-select" aria-label="Filter event log">
+                  <option value="all">All events</option>
+                  <option value="fire">Fire</option>
+                  <option value="shock">Shocks</option>
+                  <option value="social">Social</option>
+                  <option value="control">Controls</option>
+                </select>
+                <button type="button" id="btn-toggle-log" class="btn btn-xs btn-subtle">Collapse</button>
+              </div>
+            </div>
+            <div id="event-log-list" class="event-log-list">
+              <div class="empty-note">Simulation ready. Press Play or +1d to begin.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Controls / Charts / Inspector -->
+        <section class="right-pane card">
+          <div class="pane-tabs" role="tablist" aria-label="Sidebar panels">
+            <button type="button" id="tab-controls" class="pane-tab active" role="tab" aria-selected="true">
+              Controls
+            </button>
+            <button type="button" id="tab-charts" class="pane-tab" role="tab" aria-selected="false">
+              Charts
+            </button>
+            <button type="button" id="tab-inspector" class="pane-tab" role="tab" aria-selected="false">
+              Inspector
+            </button>
+          </div>
+
+          <!-- CONTROLS PANEL -->
+          <div id="panel-controls" class="pane-body active" role="tabpanel">
+            <div class="subcard">
+              <div class="subcard-head">
+                <h3>Scenario</h3>
+                <span id="scenario-id-tag" class="mono-tag">no-rules</span>
+              </div>
+              <select id="select-scenario" class="full-select" aria-label="Select scenario"></select>
+              <p id="scenario-desc" class="muted-copy"></p>
+            </div>
+
+            <div class="subcard price-card">
+              <div class="subcard-head">
+                <h3>Price of the Fire</h3>
+                <span class="mono-dim" id="price-need-tag">~43 kg/day</span>
+              </div>
+              <div class="price-grid">
+                <div class="price-cell">
+                  <span class="price-label">Nearest wood trip</span>
+                  <strong id="price-dist">—</strong>
+                </div>
+                <div class="price-cell">
+                  <span class="price-label">Haul cost (1 load)</span>
+                  <strong id="price-cost">—</strong>
+                </div>
+                <div class="price-cell">
+                  <span class="price-label">Daily trips needed</span>
+                  <strong id="price-trips">—</strong>
+                </div>
+                <div class="price-cell">
+                  <span class="price-label">Private lit-night value</span>
+                  <strong id="price-value">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <div class="subcard-head">
+                <h3>Mechanisms</h3>
+                <span class="hint-text">Live changes record as replayable shocks</span>
+              </div>
+              <div class="toggle-grid" id="mechanism-toggles"></div>
+
+              <div class="slider-stack">
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <label for="slider-seatPriority">Seat priority (M0)</label>
+                    <span id="val-seatPriority" class="mono-val">0.00</span>
+                  </div>
+                  <input type="range" id="slider-seatPriority" min="0" max="1" step="0.05" value="0" />
+                </div>
+
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <label for="slider-criticismStrength">Criticism strength (M4)</label>
+                    <span id="val-criticismStrength" class="mono-val">1.00</span>
+                  </div>
+                  <input type="range" id="slider-criticismStrength" min="0" max="2.5" step="0.05" value="1" />
+                </div>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <div class="subcard-head">
+                <h3>World Parameters</h3>
+                <span class="hint-text">Structural changes restart run</span>
+              </div>
+              <div class="slider-stack">
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <label for="slider-groupSize">Group size <span class="tag-restart">restarts</span></label>
+                    <span id="val-groupSize" class="mono-val">15</span>
+                  </div>
+                  <input type="range" id="slider-groupSize" min="4" max="50" step="1" value="15" />
+                </div>
+
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <label for="slider-woodStockKgPerHa">Wood stock (kg/ha) <span class="tag-restart">restarts</span></label>
+                    <span id="val-woodStockKgPerHa" class="mono-val">1500</span>
+                  </div>
+                  <input type="range" id="slider-woodStockKgPerHa" min="100" max="3000" step="50" value="1500" />
+                </div>
+
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <label for="slider-nightAirTempC">Night air temp (°C)</label>
+                    <span id="val-nightAirTempC" class="mono-val">10°C</span>
+                  </div>
+                  <input type="range" id="slider-nightAirTempC" min="-10" max="25" step="1" value="10" />
+                </div>
+
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <label for="slider-loadKg">Wood load per trip (kg)</label>
+                    <span id="val-loadKg" class="mono-val">15 kg</span>
+                  </div>
+                  <input type="range" id="slider-loadKg" min="5" max="30" step="0.5" value="15" />
+                </div>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <div class="subcard-head">
+                <h3>Shocks</h3>
+                <span class="hint-text">Injected at current tick</span>
+              </div>
+              <div class="shock-grid">
+                <div class="shock-inline">
+                  <input type="number" id="shock-rain-days" class="num-mini" value="5" min="1" max="30" aria-label="Rain days" />
+                  <button type="button" id="btn-shock-rain" class="btn btn-subtle btn-sm">Rain (d)</button>
+                </div>
+                <div class="shock-inline">
+                  <input type="number" id="shock-cold-days" class="num-mini" value="5" min="1" max="30" aria-label="Cold snap days" />
+                  <button type="button" id="btn-shock-cold" class="btn btn-subtle btn-sm">Cold snap (d)</button>
+                </div>
+                <div class="shock-inline shock-ill-row">
+                  <select id="shock-ill-target" class="mini-select" aria-label="Illness target">
+                    <option value="random">Random agent</option>
+                    <option value="selected">Selected agent</option>
+                  </select>
+                  <button type="button" id="btn-shock-ill" class="btn btn-subtle btn-sm">Make ill (5d)</button>
+                </div>
+                <div class="shock-btn-pair">
+                  <button type="button" id="btn-shock-douse" class="btn btn-danger-soft btn-sm">Douse fire</button>
+                  <button type="button" id="btn-shock-clear-pile" class="btn btn-danger-soft btn-sm">Clear pile</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <div class="subcard-head">
+                <h3>Replay & Export</h3>
+                <span class="mono-dim" id="shocks-count-tag">0 shocks</span>
+              </div>
+              <div class="export-row">
+                <button type="button" id="btn-export-json" class="btn btn-subtle btn-sm">Export JSON</button>
+                <button type="button" id="btn-import-json" class="btn btn-subtle btn-sm">Import JSON</button>
+                <button type="button" id="btn-export-csv" class="btn btn-subtle btn-sm">Export CSV</button>
+                <input type="file" id="input-import-file" accept=".json,application/json" hidden />
+              </div>
+            </div>
+          </div>
+
+          <!-- CHARTS PANEL -->
+          <div id="panel-charts" class="pane-body" role="tabpanel" hidden>
+            <div class="chart-card">
+              <div class="chart-head">
+                <h3>30-day Uptime (%) &amp; Camp Pile (kg)</h3>
+                <div class="chart-legend">
+                  <span class="leg-item"><i class="swatch swatch-ember"></i>Uptime %</span>
+                  <span class="leg-item"><i class="swatch swatch-wood"></i>Pile kg</span>
+                </div>
+              </div>
+              <canvas id="chart-uptime" class="chart-canvas"></canvas>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <h3>Mean Base Trait &amp; Mean Grievance</h3>
+                <div class="chart-legend">
+                  <span class="leg-item"><i class="swatch swatch-teal"></i>Base trait</span>
+                  <span class="leg-item"><i class="swatch swatch-crimson"></i>Grievance</span>
+                </div>
+              </div>
+              <canvas id="chart-traits" class="chart-canvas"></canvas>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <h3>Wood Delivered per Agent (14d)</h3>
+                <span id="chart-gini-badge" class="mono-tag">Gini 0.00</span>
+              </div>
+              <canvas id="chart-wood" class="chart-canvas chart-canvas-clickable"></canvas>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-head">
+                <h3>Haulers vs Free Riders Wellbeing</h3>
+                <div class="chart-legend">
+                  <span class="leg-item"><i class="swatch swatch-emerald"></i>Haulers</span>
+                  <span class="leg-item"><i class="swatch swatch-rose"></i>Free riders</span>
+                </div>
+              </div>
+              <canvas id="chart-wellbeing" class="chart-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- INSPECTOR PANEL -->
+          <div id="panel-inspector" class="pane-body" role="tabpanel" hidden>
+            <div class="inspector-picker">
+              <label for="select-agent">Inspect agent</label>
+              <select id="select-agent" class="full-select"></select>
+            </div>
+            <div id="inspector-content" class="inspector-content"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ASSUMPTIONS MODAL -->
+    <div id="assumptions-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="assumptions-title">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <div>
+            <h2 id="assumptions-title">Model Parameters &amp; Assumptions</h2>
+            <p class="muted-copy">
+              Every parameter in <code>PARAM_DEFS</code> tagged as <strong>sourced</strong>, <strong>assumed</strong>, or <strong>scenario</strong>.
+            </p>
+          </div>
+          <button type="button" id="btn-close-assumptions" class="btn btn-subtle btn-sm">Close</button>
+        </div>
+
+        <div class="modal-filters">
+          <input type="search" id="assumptions-search" placeholder="Filter parameters or notes…" aria-label="Filter parameters" />
+          <div class="filter-pills" id="assumptions-status-filters">
+            <button type="button" class="fpill active" data-status="all">All</button>
+            <button type="button" class="fpill" data-status="sourced">Sourced</button>
+            <button type="button" class="fpill" data-status="assumed">Assumed</button>
+            <button type="button" class="fpill" data-status="scenario">Scenario</button>
+          </div>
+        </div>
+
+        <div class="modal-table-wrap">
+          <table class="param-table">
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th>Current</th>
+                <th>Unit</th>
+                <th>Status</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="assumptions-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDE-BY-SIDE A/B COMPARE MODAL -->
+    <div id="compare-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="compare-title">
+      <div class="modal-panel compare-panel">
+        <div class="modal-head">
+          <div>
+            <h2 id="compare-title">Synchronized A/B Comparison</h2>
+            <p class="muted-copy">
+              Two camps running in lockstep on the exact same random seed and weather timeline.
+            </p>
+          </div>
+          <button type="button" id="btn-close-compare" class="btn btn-subtle btn-sm">Close</button>
+        </div>
+
+        <div class="compare-toolbar">
+          <div class="transport-group">
+            <button type="button" id="cmp-play" class="btn btn-primary btn-sm">▶ Play</button>
+            <button type="button" id="cmp-step-1d" class="btn btn-subtle btn-sm">+1d</button>
+            <button type="button" id="cmp-step-30d" class="btn btn-subtle btn-sm">+30d</button>
+            <button type="button" id="cmp-rain-5d" class="btn btn-subtle btn-sm">Both: 5d Rain</button>
+            <button type="button" id="cmp-reset" class="btn btn-subtle btn-sm">Reset</button>
+          </div>
+          <div class="transport-group">
+            <div class="segmented" role="tablist" aria-label="Compare map view">
+              <button type="button" id="cmp-view-camp" class="seg-btn active" role="tab" aria-selected="true">Camp</button>
+              <button type="button" id="cmp-view-territory" class="seg-btn" role="tab" aria-selected="false">Territory</button>
+            </div>
+            <label class="seed-field" for="cmp-seed">
+              <span>Seed</span>
+              <input type="number" id="cmp-seed" value="3" min="1" max="999999" step="1" />
+            </label>
+            <span id="cmp-clock" class="pill pill-clock">Day 1 · 00:00</span>
+          </div>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-pane" id="cmp-pane-a" data-mode="BANKED">
+            <div class="compare-pane-head">
+              <select id="cmp-select-a" class="mini-select" aria-label="Left scenario"></select>
+              <span id="cmp-fire-a" class="pill pill-fire" data-mode="BANKED">BANKED</span>
+            </div>
+            <div class="compare-stage"><canvas id="cmp-canvas-a"></canvas></div>
+            <div class="compare-kpis" id="cmp-kpis-a"></div>
+          </div>
+
+          <div class="compare-pane" id="cmp-pane-b" data-mode="BANKED">
+            <div class="compare-pane-head">
+              <select id="cmp-select-b" class="mini-select" aria-label="Right scenario"></select>
+              <span id="cmp-fire-b" class="pill pill-fire" data-mode="BANKED">BANKED</span>
+            </div>
+            <div class="compare-stage"><canvas id="cmp-canvas-b"></canvas></div>
+            <div class="compare-kpis" id="cmp-kpis-b"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/web/main.ts"></script>
+  </body>
+</html>
